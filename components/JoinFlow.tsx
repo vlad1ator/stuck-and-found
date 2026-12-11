@@ -91,7 +91,7 @@ export default function JoinFlow() {
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [values, setValues] = useState<FormValues>(EMPTY);
-  const [mode, setMode] = useState<"loading" | "form" | "card">("loading");
+  const [mode, setMode] = useState<"loading" | "form" | "finding" | "card">("loading");
   const [justJoined, setJustJoined] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -150,6 +150,11 @@ export default function JoinFlow() {
     }
     setProfile(data);
     setJustJoined(true);
+
+    // Embed what they build, need and can help with, so matching can run.
+    setMode("finding");
+    const { error: embedError } = await supabase.functions.invoke("embed", { method: "POST" });
+    if (embedError) setError("Saved, but we couldn't analyse your answers yet. Try Edit → Save.");
     setMode("card");
   }
 
@@ -157,6 +162,15 @@ export default function JoinFlow() {
     return (
       <div className="pt-24 text-center text-zinc-400">
         {error ? <p className="text-red-400">{error}</p> : <p>Getting you in…</p>}
+      </div>
+    );
+  }
+
+  if (mode === "finding") {
+    return (
+      <div className="pt-24 text-center">
+        <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-zinc-800 border-t-amber-400" />
+        <p className="mt-6 text-2xl font-semibold">Finding your people...</p>
       </div>
     );
   }
@@ -184,11 +198,14 @@ export default function JoinFlow() {
           </dl>
         </article>
 
+        {error && <p className="text-red-400">{error}</p>}
+
         <button
           type="button"
           onClick={() => {
             setValues(toForm(profile));
             setJustJoined(false);
+            setError(null);
             setMode("form");
           }}
           className="h-14 w-full rounded-2xl bg-zinc-800 text-lg font-semibold active:bg-zinc-700"
