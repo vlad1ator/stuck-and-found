@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { ensureUserId } from "@/lib/session";
 import Matches from "@/components/Matches";
 
 type Profile = {
@@ -60,23 +61,6 @@ const FIELDS: {
     multiline: false,
   },
 ];
-
-// Guards against React StrictMode running the effect twice and creating two anonymous users.
-let sessionPromise: Promise<string> | null = null;
-
-function ensureUserId(): Promise<string> {
-  sessionPromise ??= (async () => {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) return data.session.user.id;
-    const { data: anon, error } = await supabase.auth.signInAnonymously();
-    if (error || !anon.user) throw error ?? new Error("Could not sign in");
-    return anon.user.id;
-  })().catch((err) => {
-    sessionPromise = null;
-    throw err;
-  });
-  return sessionPromise;
-}
 
 function toForm(p: Profile): FormValues {
   return {
