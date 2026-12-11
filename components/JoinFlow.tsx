@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import Matches from "@/components/Matches";
 
 type Profile = {
   id: string;
@@ -184,7 +185,7 @@ export default function JoinFlow() {
           </p>
           <h1 className="mt-2 text-4xl font-bold">{justJoined ? "You're in" : "Your card"}</h1>
           <p className="mt-2 text-zinc-400">
-            This is what people in the room will see. We&apos;ll tell you who to meet.
+            This is what people in the room will see. Your best matches are below.
           </p>
         </header>
 
@@ -212,6 +213,10 @@ export default function JoinFlow() {
         >
           Edit
         </button>
+
+        <div className="pt-4">
+          <Matches />
+        </div>
       </div>
     );
   }
