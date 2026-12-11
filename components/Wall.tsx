@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/lib/supabase";
 import { ensureUserId } from "@/lib/session";
@@ -8,19 +8,10 @@ import { ensureUserId } from "@/lib/session";
 type Person = { id: string; name: string; building: string; created_at: string };
 
 const FEED_SIZE = 8;
-const noopSubscribe = () => () => {};
-
-// The join URL is this deployment's own origin, unless overridden.
-function useJoinUrl() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => process.env.NEXT_PUBLIC_JOIN_URL || `${window.location.origin}/`,
-    () => null,
-  );
-}
+// The QR code always points attendees at the live join page.
+const JOIN_URL = "https://who-was-that-room.vercel.app";
 
 export default function Wall() {
-  const joinUrl = useJoinUrl();
   const [count, setCount] = useState<number | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -86,13 +77,9 @@ export default function Wall() {
       <div className="mt-10 grid flex-1 grid-cols-1 gap-12 lg:grid-cols-[auto_1fr]">
         <section className="flex flex-col items-center gap-8">
           <div className="rounded-3xl bg-white p-6">
-            {joinUrl ? (
-              <QRCodeSVG value={joinUrl} size={380} level="M" />
-            ) : (
-              <div className="h-[380px] w-[380px]" />
-            )}
+            <QRCodeSVG value={JOIN_URL} size={380} level="M" />
           </div>
-          <p className="max-w-[430px] break-all text-center text-2xl text-zinc-400">{joinUrl}</p>
+          <p className="max-w-[430px] break-all text-center text-2xl text-zinc-400">{JOIN_URL}</p>
           <p className="text-center">
             <span className="block text-9xl font-black tabular-nums text-amber-400">
               {count ?? "–"}
