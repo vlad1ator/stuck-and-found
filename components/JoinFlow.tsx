@@ -181,7 +181,7 @@ export default function JoinFlow() {
       <div className="space-y-6">
         <header>
           <p className="text-sm font-medium uppercase tracking-widest text-amber-400">
-            Who Was That? Room
+            Stuck & Found
           </p>
           <h1 className="mt-2 text-4xl font-bold">{justJoined ? "You're in" : "Your card"}</h1>
           <p className="mt-2 text-zinc-400">
@@ -235,7 +235,7 @@ export default function JoinFlow() {
     <form onSubmit={handleSubmit} className="space-y-6">
       <header>
         <p className="text-sm font-medium uppercase tracking-widest text-amber-400">
-          Who Was That? Room
+          Stuck & Found
         </p>
         <h1 className="mt-2 text-4xl font-bold">{profile ? "Edit your card" : "Join the room"}</h1>
         <p className="mt-2 text-zinc-400">One sentence each. Takes 30 seconds.</p>

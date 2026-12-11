@@ -1,4 +1,4 @@
-# Stuck & Found ("Who Was That? Room")
+# Stuck & Found
 
 Attendees at a live event scan a QR code and say what they build and what they're stuck on. The app tells each person the 3 people in the room they should meet, and `/wall` puts a live "Room Radar" on the projector.
 

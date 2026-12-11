@@ -8,7 +8,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Who Was That? Room",
+  title: "Stuck & Found",
   description: "Say what you build and what you're stuck on. Find who in the room to meet.",
 };
 
