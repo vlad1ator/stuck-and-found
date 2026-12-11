@@ -17,3 +17,10 @@ export function ensureUserId(): Promise<string> {
   });
   return sessionPromise;
 }
+
+/** Signs out on this device and starts a new anonymous session (shared phone / kiosk). */
+export async function startFreshSession(): Promise<string> {
+  await supabase.auth.signOut({ scope: "local" });
+  sessionPromise = null;
+  return ensureUserId();
+}

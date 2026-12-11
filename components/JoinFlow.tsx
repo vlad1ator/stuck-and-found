@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { ensureUserId } from "@/lib/session";
+import { ensureUserId, startFreshSession } from "@/lib/session";
 import Matches from "@/components/Matches";
 
 type Profile = {
@@ -143,6 +143,22 @@ export default function JoinFlow() {
     setMode("card");
   }
 
+  async function handleNextPerson() {
+    setMode("loading");
+    setError(null);
+    setProfile(null);
+    setValues(EMPTY);
+    setJustJoined(false);
+    setUserId(null);
+    window.scrollTo(0, 0);
+    try {
+      setUserId(await startFreshSession());
+      setMode("form");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start a new session");
+    }
+  }
+
   if (mode === "loading") {
     return (
       <div className="pt-24 text-center text-zinc-400">
@@ -197,6 +213,16 @@ export default function JoinFlow() {
         >
           Edit
         </button>
+
+        {justJoined && (
+          <button
+            type="button"
+            onClick={handleNextPerson}
+            className="mx-auto block h-11 rounded-xl px-4 text-sm font-medium text-zinc-400 underline underline-offset-4 active:text-zinc-200"
+          >
+            Next person
+          </button>
+        )}
 
         <div className="pt-4">
           <Matches />
