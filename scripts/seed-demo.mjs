@@ -1,9 +1,9 @@
-// One-off: seed 6 demo attendees exactly the way the app does it.
+// Seed demo attendees exactly the way the app does it.
 // Each one signs in anonymously with a fresh client, upserts their own
 // profile (RLS: id = auth.uid()), then calls the embed Edge Function.
 //
 // Run: node --env-file=.env.local scripts/seed-demo.mjs
-// Re-running creates 6 more anonymous users; delete old "Demo: " rows first.
+// Safe to re-run: people whose name already exists are skipped.
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -53,15 +53,60 @@ const people = [
     can_help: null,
     spot_me: "Tall, blue baseball cap.",
   },
+  {
+    name: "Demo: Lena Kowalski",
+    building: "A design system and Figma component library for a fintech app.",
+    needs: "Getting engineers to use the shared components instead of rebuilding them in every screen.",
+    can_help: "A quick UX review of your onboarding flow or landing page.",
+    spot_me: "Round glasses and a sketchbook, on the couch by the entrance.",
+  },
+  {
+    name: "Demo: Daniel Osei",
+    building: "A scheduling app that lets dog walkers manage recurring clients and payments.",
+    needs: "Recruiting 20 beta users this month who will give honest feedback.",
+    can_help: "Pitching to angel investors and writing a one-page investor update.",
+    spot_me: "Denim jacket, near the registration desk.",
+  },
+  {
+    name: "Demo: Ravi Menon",
+    building: "An AI agent that triages support tickets and drafts replies from the help docs.",
+    needs: "My agent picks the wrong tool about half the time once it has more than ten tools.",
+    can_help: "Writing prompts and setting up evals for LLM features.",
+    spot_me: "Grey hoodie, laptop covered in robot stickers.",
+  },
 ];
+
+const freshClient = () =>
+  createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+
+// Find who is already seeded. Reading needs a session (RLS); the reader's
+// session is reused for the first new person so no empty user is left behind.
+let reader = freshClient();
+const { data: readerAuth, error: readerError } = await reader.auth.signInAnonymously();
+if (readerError) throw new Error(`reader sign-in failed: ${readerError.message}`);
+const { data: existing, error: existingError } = await reader
+  .from("profiles")
+  .select("name")
+  .like("name", "Demo: %");
+if (existingError) throw new Error(`reading existing demo profiles failed: ${existingError.message}`);
+const seeded = new Set(existing.map((r) => r.name));
 
 const clients = [];
 for (const person of people) {
-  const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (seeded.has(person.name)) {
+    console.log(`- ${person.name} already seeded, skipping`);
+    continue;
+  }
 
-  const { data: auth, error: authError } = await supabase.auth.signInAnonymously();
-  if (authError) throw new Error(`${person.name}: sign-in failed: ${authError.message}`);
-  const id = auth.user.id;
+  let supabase, id;
+  if (reader) {
+    [supabase, id, reader] = [reader, readerAuth.user.id, null];
+  } else {
+    supabase = freshClient();
+    const { data: auth, error: authError } = await supabase.auth.signInAnonymously();
+    if (authError) throw new Error(`${person.name}: sign-in failed: ${authError.message}`);
+    id = auth.user.id;
+  }
 
   const { error: upsertError } = await supabase.from("profiles").upsert({ id, ...person });
   if (upsertError) throw new Error(`${person.name}: upsert failed: ${upsertError.message}`);
@@ -73,12 +118,13 @@ for (const person of people) {
   clients.push({ person, supabase });
 }
 
-// Show matches as seen by the first demo person, through the same RPC the app uses.
-const { person, supabase } = clients[0];
-const { data: matches, error } = await supabase.rpc("match_people", { match_count: 3 });
-if (error) throw new Error(`match_people failed: ${error.message}`);
-console.log(`\nMatches for ${person.name} (stuck on: ${person.needs})`);
-for (const m of matches) {
-  console.log(`  ${m.score.toFixed(3)}  ${m.name}`);
-  console.log(`         Can help with: ${m.can_help ?? "—"} / Stuck on: ${m.needs}`);
+// Show matches for each newly seeded person, through the same RPC the app uses.
+for (const { person, supabase } of clients) {
+  const { data: matches, error } = await supabase.rpc("match_people", { match_count: 3 });
+  if (error) throw new Error(`match_people failed: ${error.message}`);
+  console.log(`\nMatches for ${person.name} (stuck on: ${person.needs})`);
+  for (const m of matches) {
+    console.log(`  ${m.score.toFixed(3)}  ${m.name}`);
+    console.log(`         Can help with: ${m.can_help ?? "—"} / Stuck on: ${m.needs}`);
+  }
 }
